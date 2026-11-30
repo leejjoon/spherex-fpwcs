@@ -15,7 +15,9 @@ Analysis of SPHEREx DR1 Level-2 spectral images (processing `l2b-v27`), November
   attitude and a plate scale that follows velocity aberration to 1.3 ppm.
 - **Repair.** Fitting one attitude and scale to the six header WCS of an exposure and
   regenerating the WCS from a fixed template gives 0.02–0.07 px rms against 2MASS stars on 31
-  test images, with no star fitting. That is the same as good DR1 solutions.
+  test images, with no star fitting. Over all 1,984 measured cells of those images the 99th
+  percentile of the offset is 0.084 px and the maximum is 0.11 px. That is the same as good DR1
+  solutions (0.097 px and 0.12 px on the nine sound files).
 
 All position errors are in detector pixels (6.15″).
 
@@ -303,8 +305,18 @@ The definitive test: run the package on a file (siblings fetched from the bucket
 | `2026W13_2A_0568_4D5` | 2026-03-29 | +1.1° | 0.02 / 0.05 | 0.024 / 0.059 |
 | `2026W13_2A_0670_3D2` | 2026-03-29 | +40.3° | 0.06 / 0.10 | 0.057 / 0.100 |
 
-Over all 31 files the regenerated WCS has a median rms of 0.032 px (0.19″), a worst rms of
-0.068 px and a worst single cell of 0.11 px. For clean files it is indistinguishable from the DR1
+Summary over the 64 cells of each file (1,984 cells for the 31 files), in pixels:
+
+| Sample | WCS | Median | 95th pct | 99th pct | Maximum |
+|---|---|---|---|---|---|
+| All 31 files | spherex-fpwcs | 0.030 | 0.067 | 0.084 | 0.111 |
+| 22 bad files | spherex-fpwcs | 0.028 | 0.066 | 0.077 | 0.095 |
+| 9 clean controls | spherex-fpwcs | 0.037 | 0.071 | 0.094 | 0.111 |
+| 9 clean controls | DR1 header | 0.039 | 0.080 | 0.097 | 0.119 |
+
+Per file, the regenerated WCS has a median rms of 0.032 px (0.19″) and a worst rms of 0.068 px.
+The largest single cell, 0.11 px, is in a clean control at b = −42°, where the DR1 header gives
+0.12 px in the same file. For clean files the regenerated WCS is indistinguishable from the DR1
 solution. Whether the target's own WCS takes part in the fit changes the result by at most
 0.01 px.
 
