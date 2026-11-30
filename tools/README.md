@@ -17,6 +17,7 @@ They expect to be run from an analysis directory that contains the package check
 | `focalplane.py` | rigidity test within a week; common distortion per focal plane | `out/week_headers.jsonl` | console |
 | `longterm_analyze.py` | drift of distortion and geometry over 29 epochs | `out/long_headers.jsonl` | `out/long_template_drift.npy` |
 | `pkg_scan.py` | package attitude fit over the cached headers | both header files | `out/pkg_week.json`, `out/pkg_long.json` |
+| `pkg_rerun.py` | keyword cuts, common-polynomial test and rigidity test with the package and shipped template | `out/week_headers.jsonl`, `out/pkg_week.json` | `out/pkg_rerun.json` |
 | `get_2mass.py` | 2MASS stars for pointing `2026W13_2A_0568` | IRSA TAP | `cat/` |
 | `measure_resid.py` | star offsets per cell under the header WCS | images, `cat/` | `out/resid_*.json` |
 | `remeasure_with_standard_sip.py` | detection and cell-measurement helpers; refit with a standard SIP | images, `cat/` | console |

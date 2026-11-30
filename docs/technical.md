@@ -95,8 +95,9 @@ attitude; s is the scale. The prediction for pixel (x, y) of detector d is
 
   sky(x, y) = **R** · unit( **M** · template_d(x, y) + **t** , 1 )
 
-**Why a scale term.** Fitting rotation and shift only leaves 0.15 px (median) of mismatch; adding
-one scale brings it to 0.035 px; a full 6-parameter affine brings no further gain. The fitted
+**Why a scale term.** Fitting rotation and shift only leaves 0.18 px (median of the largest
+deviation per file) of mismatch; adding one scale brings it to 0.053 px; a full 6-parameter affine
+brings no further gain. The fitted
 scale follows the first-order velocity-aberration prediction s − 1 = β cos θ (θ the angle between
 the boresight and the observer's barycentric velocity, Earth plus spacecraft) with slope 1.003,
 correlation 0.9998 and 1.3 ppm rms residual. The package fits the scale; it does not need an

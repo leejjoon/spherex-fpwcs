@@ -10,14 +10,38 @@ Analysis of SPHEREx DR1 Level-2 spectral images (processing `l2b-v27`), November
   of the detector, while flagged `FINAST = 0`. The rate reaches 3–4% within 5° of the Galactic
   plane. The error is entirely in the per-exposure distortion polynomial.
 - **Instrument.** The optical distortion and the relative placement of the six detectors are
-  constant to 0.01 px over the 13 months of DR1. Within each focal plane one common 5th-order
-  distortion describes all three detectors to 0.01 px. The only per-exposure variables are the
+  constant to 0.01 px over the 13 months of DR1. Within each focal plane one common
+  polynomial distortion describes all three detectors to 0.01–0.04 px rms. The only per-exposure variables are the
   attitude and a plate scale that follows velocity aberration to 1.3 ppm.
 - **Repair.** Fitting one attitude and scale to the six header WCS of an exposure and
   regenerating the WCS from a fixed template gives 0.02–0.07 px rms against 2MASS stars on 31
   test images, with no star fitting. That is the same as good DR1 solutions.
 
 All position errors are in detector pixels (6.15″).
+
+## Provenance of the results
+
+The numbers in this report come from two kinds of computation. "Package" means the installed
+`spherex_fpwcs` code and its shipped template (`fp_template_v1`) were run. "Analysis" means
+separate exploratory code, which does not use the package.
+
+| Section | Result | Computed with | Script |
+|---|---|---|---|
+| 1.2 | Star offsets in the reported pointing | Analysis; DR1 headers and images only | `measure_resid.py` |
+| 1.4 | How common the problem is | Package attitude fit | `pkg_scan.py` |
+| 1.5 | Header keywords against the bad files | Package metric of 1.4 | `pkg_rerun.py` |
+| 2.1 | Size and shape of the distortion | Package template | `make_figures.py` |
+| 2.2 | One distortion per focal plane | Package template | `pkg_rerun.py` |
+| 2.3 | Rigidity within a week | Package attitude fit | `pkg_rerun.py` |
+| 2.4 | Scale and velocity aberration | Analysis; the fit made while building the template | `build_template.py` |
+| 2.5 | Stability over 13 months | Analysis; per-epoch templates built from headers | `longterm_analyze.py` |
+| 3.1 | Prediction from the other five detectors | Package attitude fit | `pkg_scan.py` |
+| 3.2 | Accuracy against 2MASS stars | Package end to end (`solve`) | `pkg_validate.py` |
+
+The analysis code and the package implement the same fit (one rotation, then a robust in-plane
+similarity) as separate code. Sections 1.5, 2.2 and 2.3 were first obtained with the analysis code
+and a one-week template, and were recomputed with the package for this version; the conclusions
+did not change.
 
 ## 1. The problem in DR1
 
@@ -86,16 +110,19 @@ Week `2026W13_2A` contains many Galactic-plane pointings, hence its higher rate.
 
 ### 1.5 Existing header keywords do not isolate the bad files
 
-Tested on week `2026W13_2A` against the header-only metric (51 bad and 10,523 clean files on the
-cell-centre grid used at that stage):
+Tested on week `2026W13_2A` against the package metric of section 1.4: 65 bad files (deviation
+above 1 px) and 10,500 clean files (below 0.3 px) (`tools/pkg_rerun.py`).
 
 | Cut | Bad files caught | Clean files also flagged |
 |---|---|---|
-| `CONTRAST` < 40 | 31 of 51 | 320 (3.0%) |
-| `CONTRAST` < 50 | 43 of 51 | 1,274 (12.1%) |
-| `DAXIS` > band median + 0.15 | 43 of 51 | 108 (1.0%) |
-| `DAXIS` > band median + 0.25 | 31 of 51 | 26 (0.2%) |
-| `QS_NMATCH_VAR` > 0.10 | 12 of 51 | 67 (0.6%) |
+| `CONTRAST` < 40 | 40 of 65 | 311 (3.0%) |
+| `CONTRAST` < 50 | 57 of 65 | 1,259 (12.0%) |
+| `DAXIS` > band median + 0.15 | 50 of 65 | 108 (1.0%) |
+| `DAXIS` > band median + 0.25 | 36 of 65 | 26 (0.2%) |
+| `QS_NMATCH_VAR` > 0.10 | 12 of 65 | 65 (0.6%) |
+
+The `DAXIS` cut does best: it catches 50 of the 65 while flagging 108 clean files, or 36 while
+flagging 26. No cut separates the two groups.
 
 ## 2. The distortion of SPHEREx
 
@@ -120,35 +147,52 @@ term produces errors of the same order, as observed.
 
 ### 2.2 One distortion per focal plane
 
-Each focal plane was modelled as three detectors placed rigidly (shift and rotation each) under a
-single polynomial distortion. The residual is what a band-specific term would have to absorb
-(`tools/focalplane.py`, template of week `2026W13_2A`):
+Each focal plane was modelled as three detectors placed rigidly (two shifts and a rotation each)
+under a single polynomial distortion, fitted to the package template on a 12×12 grid per detector
+that includes the corners (`tools/pkg_rerun.py`). The residual is what a band-specific term would
+have to absorb. Values are the range of the per-detector rms, and the largest residual, in pixels.
 
-| Common polynomial | Bands 1–3 (rms / max) | Bands 4–6 (rms / max) |
-|---|---|---|
-| Order 3 | 0.07–0.09 / 0.27 px | 0.10–0.13 / 0.41 px |
-| Order 4 | 0.012–0.015 / 0.04 px | 0.023–0.030 / 0.07 px |
-| Order 5 | 0.004–0.007 / 0.02 px | 0.008–0.014 / 0.06 px |
+| Common polynomial | Free parameters | Bands 1–3 (rms / max) | Bands 4–6 (rms / max) |
+|---|---|---|---|
+| Order 3 | 26 | 0.08–0.11 / 0.38 | 0.12–0.16 / 0.58 |
+| Order 4 | 36 | 0.014–0.018 / 0.06 | 0.028–0.036 / 0.11 |
+| Order 5 | 48 | 0.006–0.009 / 0.03 | 0.011–0.019 / 0.10 |
 
-At order 5 no band-specific distortion is needed. The two focal planes do not share one
-polynomial: a single one for all six detectors leaves 0.4 px rms. Their relative geometry is
-nevertheless rigid, which is what the repair uses.
+How to read this: the three per-detector solutions of a focal plane are cubic, 20 coefficients
+each, so they carry 60 numbers. The order-4 model reproduces them with 36 parameters to
+0.01–0.04 px rms, which is the fair measure of how much they have in common. The order-5 model
+has 48 parameters, so part of its smaller residual is guaranteed by its flexibility. Any
+band-specific distortion beyond a common polynomial is therefore at most a few hundredths of a
+pixel; the data do not show that it is zero.
+
+The order-3 row shows that the three cubic solutions are not consistent with one common cubic at
+the 0.1 px level. That is expected if the distortion is of higher order across the focal plane and
+each detector's cubic approximates its own part of it.
+
+The two focal planes do not share one polynomial: a single one for all six detectors leaves
+0.41–0.47 px rms at every order tested. Their relative geometry is nevertheless rigid, which is
+what the repair uses. The package does not rely on the common polynomial either; its template has
+an independent polynomial per detector.
 
 Caveat: the input is the median of the pipeline's own per-detector cubic fits. The result shows
-that those fits are mutually consistent with a common polynomial; it is not an independent
-measurement of the optics.
+how consistent those fits are with a common polynomial; it is not an independent measurement of
+the optics.
 
 ### 2.3 Rigidity within a week
 
-Using all 1,794 exposures of week `2026W13_2A`, each detector was predicted from the other five
-after fitting a per-exposure transformation, and compared with its own header WCS (clean files,
-64 cell centres per detector):
+Using the exposures of week `2026W13_2A`, each clean file (10,404 files in exposures with at least
+four detectors) was predicted from the other detectors of its exposure with the package fit and
+template, and compared with its own header WCS on the 12×12 grid including corners
+(`tools/pkg_rerun.py`). The value per file is the largest deviation.
 
-| Per-exposure model | Median of max deviation | 99th percentile |
-|---|---|---|
-| Rotation and shift (3 parameters) | 0.15 px | 0.43 px |
-| Plus one scale (4 parameters) | 0.035 px | 0.13 px |
-| Full affine (6 parameters) | 0.036 px | 0.13 px |
+| Per-exposure model | Median | 90th percentile | 99th percentile |
+|---|---|---|---|
+| Rotation and shift (3 parameters) | 0.18 px | 0.40 px | 0.46 px |
+| Plus one scale (4 parameters, the package default) | 0.053 px | 0.092 px | 0.19 px |
+| Full affine (6 parameters) | 0.053 px | 0.092 px | 0.18 px |
+
+One scale is needed, and nothing beyond it helps. The 4-parameter row is the same test as
+section 3.1.
 
 ### 2.4 The scale term is velocity aberration
 
@@ -195,7 +239,7 @@ only and compared with the file's own header on the 12×12 grid including corner
 
 | Sample | Median of max | 90th pct | 99th pct |
 |---|---|---|---|
-| Week `2026W13_2A` (10,500 files) | 0.053 px | 0.092 px | 0.186 px |
+| Week `2026W13_2A` (10,404 files in exposures with at least four detectors) | 0.053 px | 0.092 px | 0.186 px |
 | 29 epochs (20,673 files) | 0.057 px | 0.099 px | 0.190 px |
 | Per epoch, range over the 29 | 0.050–0.065 px | | 0.14–0.24 px |
 
@@ -299,5 +343,5 @@ motions.
 
 ## 6. Reproduction
 
-The scripts are in [`tools/`](../tools/README.md). The per-file scan results of section 1.4 are
-produced by `tools/pkg_scan.py`, and the star validation of section 3.2 by `tools/pkg_validate.py`.
+The scripts are in [`tools/`](../tools/README.md). The table under *Provenance of the results*
+names the script behind every section.
