@@ -38,7 +38,7 @@ separate exploratory code, which does not use the package.
 | 2.4 | Scale and velocity aberration | Analysis; the fit made while building the template | `build_template.py` |
 | 2.5 | Stability over 13 months | Analysis; per-epoch templates built from headers | `longterm_analyze.py` |
 | 3.1 | Prediction from the other five detectors | Package attitude fit | `pkg_scan.py` |
-| 3.2 | Accuracy against 2MASS stars | Package end to end (`solve`) | `pkg_validate.py` |
+| 3.2 | Accuracy against 2MASS stars | Package end to end (`solve`) | `pkg_validate.py`, `pkg_validate_cells.py` |
 
 The analysis code and the package implement the same fit (one rotation, then a robust in-plane
 similarity) as separate code. Sections 1.5, 2.2 and 2.3 were first obtained with the analysis code
@@ -319,6 +319,32 @@ The largest single cell, 0.11 px, is in a clean control at b = −42°, where th
 0.12 px in the same file. For clean files the regenerated WCS is indistinguishable from the DR1
 solution. Whether the target's own WCS takes part in the fit changes the result by at most
 0.01 px.
+
+**Finer cells.** The same measurement was repeated with 16×16 cells of 127.5 px
+(`tools/pkg_validate_cells.py`). Each cell was also measured on two random halves of the detected
+sources, which gives the measurement noise. Only cells with at least 30 matched stars are used:
+all but ten at 8×8, and 81% at 16×16, where four files in sparse fields drop out almost entirely.
+
+| Regenerated WCS, all 31 files | 8×8 cells | 16×16 cells |
+|---|---|---|
+| Median stars matched per cell | 239 | 68 |
+| Median offset | 0.030 px | 0.034 px |
+| 95th percentile | 0.067 px | 0.077 px |
+| 99th percentile | 0.084 px | 0.097 px |
+| Maximum | 0.111 px | 0.157 px |
+| Rms | 0.038 px | 0.043 px |
+| Measurement noise, rms | 0.012 px | 0.022 px |
+| Rms after removing the noise | 0.036 px | 0.037 px |
+
+The rise of the percentiles at the smaller cell size is measurement noise; the underlying error
+stays at about 0.037 px rms. On the clean controls the regenerated WCS and the DR1 header remain
+equal at 16×16 (99th percentile 0.085 and 0.091 px, maximum 0.115 px for both). Edge cells are
+slightly worse than interior ones (99th percentile 0.111 against 0.094 px).
+
+The finer grid shows one thing the coarse one averaged out. In `2025W39_2A_0523_1D4` four cells
+along the top edge row have offsets of 0.14–0.16 px, with a measurement noise of about 0.02 px, so
+the residual is real. The DR1 header is off by 1–5 px in the same cells. Residuals of about
+0.15 px in a narrow strip at a detector edge therefore occur in at least one file.
 
 ![before and after](figures/before_after.png)
 
