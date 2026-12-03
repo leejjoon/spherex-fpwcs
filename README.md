@@ -124,13 +124,11 @@ downloaded except headers, and `check` / `header` work as usual.
 ```python
 import spherex_fpwcs as fp
 
-res = fp.solve("level2_2026W13_2A_0568_2D5_spx_l2b-v27-2026-237.fits")
+res = fp.solve("level2_2026W13_2A_0568_2D5_spx_l2b-v27-2026-237.fits")   # a Result (table below)
 print(res.summary())
-res.diagnostics["target"]["max"]     # 10.76 (pixels)
-res.header                           # astropy.io.fits.Header with the new WCS cards
-
-from astropy.wcs import WCS
-new_wcs = WCS(res.header)
+res.diagnostics["target"]["max"]     # 10.76: largest shift of the old header from the new WCS, in pixels
+res.header                           # astropy.io.fits.Header with only the new WCS cards;
+                                     # astropy.wcs.WCS(res.header) for pixel <-> sky conversions
 
 fp.apply("level2_...fits", "fixed.fits")           # write a corrected copy
 
