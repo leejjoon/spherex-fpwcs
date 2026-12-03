@@ -141,6 +141,50 @@ res = fp.solve(5, headers={1: h1, 2: h2, 3: h3, 4: h4, 5: h5, 6: h6})
 ra, dec = res.attitude.predict(4, [0, 1019.5], [0, 1019.5])
 ```
 
+#### Repair a detector known to be bad, from the good ones only
+
+If you already know which detectors of an exposure have a bad WCS (for example from a quality
+flag), fit the attitude to the good headers only and generate the bad detector's WCS from them.
+`good` is a dictionary `{detector: header}` holding the good headers of one exposure, at least
+three of them:
+
+```python
+import spherex_fpwcs as fp
+from astropy.io import fits
+
+res = fp.solve(5, headers=good)          # new WCS for detector 5; D5's own header is not used
+print(res.summary())                     # check that every header in `good` is consistent
+
+# optional: how far the old D5 header is from the new solution (evaluated, not fitted)
+bad = fits.getheader("bad.fits", 1)
+chk = fp.solve(5, headers={**good, 5: bad}, exclude_self=True)
+chk.diagnostics["target"]["max"]         # largest shift in pixels, 10.76 for 2026W13_2A_0568_2D5
+
+# write the new WCS into the file (this HDU only)
+with fits.open("bad.fits", mode="update") as h:
+    fp.replace_wcs(h[1].header, res.header)
+```
+
+`res` is a `Result`:
+
+| Attribute | Content |
+|---|---|
+| `res.header` | `astropy.io.fits.Header` with only the new celestial WCS cards (TAN-SIP, own `CRVAL`, `CRPIX` = 1020.5, 1020.5) |
+| `res.detector`, `res.exposure` | target detector; exposure ID, `"unknown"` when the target is given as a number |
+| `res.attitude` | fitted attitude: `.used` (detectors in the fit), `.scale`, `.predict(det, x, y)` |
+| `res.diagnostics` | dict: `detectors` (per input header `rms`, `max`, `frac_gt1`, `verdict`, `used`), `target` (`None` if the target's header was not given), `scale_ppm`, `n_used`, `boresight_deg`, `sip`, `template` |
+| `res.sources` | where each header came from (`"caller"` with `headers=`) |
+| `res.summary()` | the text table printed by the command line |
+
+`replace_wcs` updates only the HDU it is given. To update every image HDU (`IMAGE`, `FLAGS`,
+`VARIANCE`, `ZODI`) and add the `FPW*` keywords, use `apply`, which takes the same `headers=`
+(the file must keep its SPHEREx Level-2 name; `FPWDMAX` and `FPWDRMS` are omitted because the old
+header was not compared):
+
+```python
+fp.apply("level2_2026W13_2A_0568_2D5_spx_l2b-v27-2026-237.fits", "fixed.fits", headers=good)
+```
+
 ### Limits you should know
 
 - **At least three detectors of the exposure must be available**, and most of them must have a
